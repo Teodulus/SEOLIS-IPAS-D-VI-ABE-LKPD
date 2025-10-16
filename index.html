@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LKPD: Pencatat Biotik/Abiotik</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        /* Palet Warna:
+           Hijau Tua   : #043915
+           Hijau Medium: #4c763b
+           Hijau Muda  : #b0ce88
+           Kuning Pucat: #fefc8e
+           Putih       : #FFFFFF
+           Hitam       : #000000
+        */
+
+        /* Mengatur dasar dari halaman */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f6f8; /* Latar belakang abu-abu muda */
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        /* Header Styling */
+        header {
+            background-color: #043915;
+            color: #FFFFFF;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .header-logo {
+            height: 50px;
+            width: auto;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            margin: 0;
+            flex-grow: 1; /* Membuat judul mengisi ruang yang tersedia */
+        }
+
+        #progressInfo {
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+        
+        /* Membuat container utama seperti kartu */
+        .container {
+            background-color: #FFFFFF;
+            padding: 25px;
+            margin: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: auto;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        /* Styling untuk judul bagian */
+        h2 {
+            color: #043915;
+            border-bottom: 2px solid #b0ce88;
+            padding-bottom: 8px;
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        /* Styling untuk bagian info dan penjelasan */
+        .header-section, .explanation {
+            background-color: #f9fbe7; /* Warna dasar dari #fefc8e tapi lebih lembut */
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border-left: 5px solid #4c763b;
+        }
+        
+        .header-section h3, .explanation h3 {
+            margin-top: 0;
+            color: #043915;
+        }
+        
+        /* Tabel Anggota */
+        .member-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .member-table th, .member-table td {
+            border: 1px solid #b0ce88;
+            padding: 8px;
+            text-align: left;
+        }
+        .member-table input[type="text"] {
+            width: 95%;
+            border: none;
+            padding: 4px;
+            background-color: transparent;
+        }
+        .member-table input[type="text"]:focus {
+            outline: none;
+            background-color: #e8f5e9; /* Sedikit highlight saat di-klik */
+        }
+
+        /* Styling untuk input teks, file, dan label */
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4c763b;
+            font-weight: bold;
+        }
+
+        #itemInput, #imageInput, .analysis-textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #b0ce88;
+            border-radius: 8px;
+            box-sizing: border-box; 
+            font-size: 16px;
+        }
+        
+        #imageInput {
+            border: none;
+            padding-left: 0;
+        }
+
+        /* Button Groups */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex-grow: 1; 
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+        }
+        
+        button:hover {
+             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .biotik-btn { background-color: #4c763b; }
+        .abiotik-btn { background-color: #6c757d; } /* Abu-abu netral untuk kontras */
+        
+        #pdfButton {
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px; /* Jarak dari atas */
+            background-color: #043915;
+            font-size: 18px;
+        }
+        
+        /* Styling untuk daftar hasil */
+        #itemList {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            border: 1px solid #b0ce88;
+            border-radius: 8px;
+            overflow: hidden; /* Agar border-radius terlihat di item list */
+        }
+
+        #itemList li {
+            padding: 15px;
+            border-bottom: 1px solid #b0ce88;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background-color: #FFFFFF;
+        }
+        
+        #itemList li:last-child { border-bottom: none; }
+        
+        .item-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .item-name {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #000000;
+        }
+
+        .item-image {
+            width: 80px;
+            height: 80px;
+            object-fit: cover; 
+            border-radius: 8px;
+            border: 1px solid #b0ce88;
+        }
+        
+        .placeholder-image {
+            background-color: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #6c757d;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .tag {
+            align-self: flex-start; 
+            padding: 4px 8px;
+            border-radius: 5px;
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .tag.biotik { background-color: #4c763b; }
+        .tag.abiotik { background-color: #6c757d; }
+        
+        /* Footer Styling */
+        footer {
+            background-color: #043915;
+            color: #FFFFFF;
+            text-align: center;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <img id="logo" src="SEOLIS.png" alt="Logo Game" class="header-logo">
+    <h1>Asesmen Biotik dan Abiotik di dalam Ekosistem</h1>
+    <div id="progressInfo">Masukkan identitas untuk mulai</div>
+</header>
+
+<div class="container">
+    
+    <div class="header-section">
+        <h3>Kelompok: <input type="text" id="groupNameInput" placeholder="Nama Kelompok" onfocus="updateProgress('Mengisi Identitas Kelompok')"></h3>
+        <table class="member-table">
+            <thead>
+                <tr><th>No.</th><th>Nama Anggota</th></tr>
+            </thead>
+            <tbody id="memberList">
+                <tr><td>1.</td><td><input type="text" placeholder="Nama Lengkap" onfocus="updateProgress('Mengisi Nama Anggota')"></td></tr>
+                <tr><td>2.</td><td><input type="text" placeholder="Nama Lengkap" onfocus="updateProgress('Mengisi Nama Anggota')"></td></tr>
+                <tr><td>3.</td><td><input type="text" placeholder="Nama Lengkap" onfocus="updateProgress('Mengisi Nama Anggota')"></td></tr>
+                <tr><td>4.</td><td><input type="text" placeholder="Nama Lengkap" onfocus="updateProgress('Mengisi Nama Anggota')"></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="header-section">
+        <h3>Tugas Pengamatan</h3>
+        <ol>
+            <li>Identifikasi dan catat minimal 5 komponen biotik dan 5 komponen abiotik menggunakan formulir di bawah. (Tahap Memahami)</li>
+            <li>Amati interaksi yang terjadi antar komponen. (Tahap Mengaplikasikan)</li>
+            <li>Analisislah hubungan antar komponen tersebut. (Tahap Mengaplikasikan)</li>
+            <li>Diskusikan dengan kelompokmu bagaimana perubahan pada satu komponen dapat memengaruhi komponen lainnya. (Tahap Merefleksi)</li>
+        </ol>
+    </div>
+
+    <div class="explanation">
+        <h3>Apa itu Komponen Biotik dan Abiotik?</h3>
+        <p>🌿 <b>Biotik</b>: Komponen <b>hidup</b> (tumbuhan, hewan, mikroorganisme).</p>
+        <p>⛰️ <b>Abiotik</b>: Komponen <b>tidak hidup</b> (air, udara, tanah, suhu, cahaya).</p>
+    </div>
+    
+    <h2>1. Pencatatan Komponen (Tahap Memahami)</h2>
+    <label for="itemInput">Nama Benda/Komponen</label>
+    <input type="text" id="itemInput" placeholder="Ketik nama benda..." onfocus="updateProgress('Mencatat Komponen')">
+    
+    <label for="imageInput">Upload Foto (Bukti Pengamatan)</label>
+    <input type="file" id="imageInput" accept="image/*" onfocus="updateProgress('Mengunggah Foto')">
+    
+    <div class="button-group">
+        <button class="biotik-btn" onclick="addItem('Biotik')">Tambahkan sebagai Biotik 🌿</button>
+        <button class="abiotik-btn" onclick="addItem('Abiotik')">Tambahkan sebagai Abiotik ⛰️</button>
+    </div>
+    
+    <h2>Hasil Pengamatan:</h2>
+    <ul id="itemList">
+        </ul>
+    
+    <h2>2. Analisis & Diskusi</h2>
+    
+    <label for="interactionTextarea">A. Interaksi Antar Komponen</label>
+    <textarea id="interactionTextarea" rows="4" class="analysis-textarea" placeholder="Contoh: Lebah menghisap nektar bunga. Akar tumbuhan menyerap air di tanah." onfocus="updateProgress('Menganalisis Interaksi')"></textarea>
+
+    <label for="relationshipTextarea">B. Analisis Hubungan</label>
+    <textarea id="relationshipTextarea" rows="4" class="analysis-textarea" placeholder="Contoh: Hubungan Lebah-Bunga adalah mutualisme. Hubungan rumput-kelinci adalah Rantai Makanan (Produsen-Konsumen I)." onfocus="updateProgress('Menganalisis Hubungan')"></textarea>
+
+    <label for="impactTextarea">C. Kesimpulan Dampak Perubahan</label>
+    <textarea id="impactTextarea" rows="6" class="analysis-textarea" placeholder="Diskusikan bagaimana perubahan pada satu komponen (misalnya, peningkatan suhu ekstrem) dapat memengaruhi komponen lainnya (misalnya, membuat daun kering dan merusak rantai makanan)." onfocus="updateProgress('Menyimpulkan Dampak Perubahan')"></textarea>
+    
+    <button id="pdfButton" onclick="generatePDF()">Buat dan Unduh Laporan LKPD (PDF) 📥</button>
+</div>
+
+<footer>&copy; 2025 Seoludut Education Learning System</footer>
+
+<script>
+    // Fungsi untuk memperbarui info progres di header
+    function updateProgress(activity) {
+        document.getElementById('progressInfo').textContent = activity;
+    }
+
+    // Fungsi untuk menambahkan item ke daftar
+    function addItem(type) {
+        const inputElement = document.getElementById('itemInput');
+        const imageInputElement = document.getElementById('imageInput');
+        const listElement = document.getElementById('itemList');
+        
+        const itemText = inputElement.value.trim();
+        const imageFile = imageInputElement.files[0];
+
+        if (itemText === '') {
+            alert('Nama benda tidak boleh kosong!');
+            return;
+        }
+
+        if (imageFile) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                addListItem(itemText, type, e.target.result, listElement);
+            };
+            reader.readAsDataURL(imageFile);
+        } else {
+            addListItem(itemText, type, null, listElement);
+        }
+
+        inputElement.value = '';
+        imageInputElement.value = ''; 
+        inputElement.focus();
+        updateProgress('Mencatat Komponen'); // Reset progress setelah menambah
+    }
+
+    // Fungsi pembantu untuk membuat dan menambahkan elemen <li>
+    function addListItem(text, type, imageUrl, listElement) {
+        const li = document.createElement('li');
+        
+        let imageHtml = '';
+        if (imageUrl) {
+            imageHtml = `<img src="${imageUrl}" alt="${text}" class="item-image">`;
+        } else {
+            imageHtml = `<div class="item-image placeholder-image">Tanpa Foto</div>`;
+        }
+
+        li.innerHTML = `
+            ${imageHtml}
+            <div class="item-content">
+                <span class="item-name">${text}</span>
+                <span class="tag ${type.toLowerCase()}">${type}</span>
+            </div>
+        `;
+        
+        listElement.appendChild(li);
+    }
+    
+    // Fungsi utama untuk membuat dan mengunduh file PDF
+    async function generatePDF() {
+        updateProgress('Membuat Laporan PDF...');
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'mm', 'a4'); 
+        let y = 20; // Posisi Y awal
+        const MARGIN_X = 15;
+        const PAGE_WIDTH = 210; // Lebar A4 dalam mm
+        const MAX_PDF_WIDTH = PAGE_WIDTH - (2 * MARGIN_X); // Lebar konten maksimum
+
+        // --- 1. Judul dan Identitas Kelompok ---
+        doc.setFontSize(22);
+        doc.setFont("helvetica", "bold");
+        doc.text("Laporan LKPD: Komponen Ekosistem", PAGE_WIDTH / 2, y, null, null, "center");
+        y += 10;
+        doc.line(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y);
+        y += 5;
+
+        // Ambil data kelompok
+        const groupName = document.getElementById('groupNameInput').value || 'Tidak Diisi';
+        const memberInputs = document.querySelectorAll('#memberList input[type="text"]');
+        let members = [];
+        memberInputs.forEach(input => {
+            if(input.value.trim() !== '') {
+                members.push(input.value.trim());
+            }
+        });
+        
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Kelompok: ${groupName}`, MARGIN_X, y);
+        y += 7;
+        doc.setFont("helvetica", "bold");
+        doc.text(`Anggota Kelompok:`, MARGIN_X, y);
+        doc.setFont("helvetica", "normal");
+        y += 5;
+        
+        members.forEach((member, index) => {
+            if (y + 5 > 280) { 
+                doc.addPage();
+                y = 20;
+            }
+            doc.text(`${index + 1}. ${member}`, MARGIN_X + 10, y);
+            y += 5;
+        });
+        y += 10;
+
+        // --- 2. Hasil Pengamatan ---
+        if (y > 250) { doc.addPage(); y = 20; }
+        
+        doc.setFontSize(16);
+        doc.setFont("helvetica", "bold");
+        doc.text("1. Hasil Pencatatan Komponen", MARGIN_X, y);
+        y += 10; 
+
+        const itemList = document.getElementById('itemList').getElementsByTagName('li');
+        
+        if (itemList.length === 0) {
+            doc.setFontSize(11);
+            doc.setFont("helvetica", "italic");
+            doc.text('Tidak ada data pengamatan komponen yang dicatat.', MARGIN_X, y);
+            y += 10;
+        } else {
+            for (let i = 0; i < itemList.length; i++) {
+                const item = itemList[i];
+                
+                const canvas = await html2canvas(item, {
+                    scale: 3, 
+                    logging: false,
+                    backgroundColor: '#ffffff'
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                
+                const IMG_PDF_WIDTH = MAX_PDF_WIDTH / 2; // Buat gambar tidak terlalu besar
+                const imgHeight = (canvas.height * IMG_PDF_WIDTH) / canvas.width;
+
+                if (y + imgHeight + 5 > 280) { 
+                    doc.addPage();
+                    y = 20; 
+                }
+
+                doc.addImage(imgData, 'PNG', MARGIN_X, y, IMG_PDF_WIDTH, imgHeight); 
+                y += imgHeight + 3; 
+                doc.line(MARGIN_X, y, PAGE_WIDTH - MARGIN_X, y); // Garis pemisah
+                y += 5;
+            }
+        }
+        
+        y += 5;
+        
+        // --- Fungsi untuk menambahkan bagian teks analisis ke PDF ---
+        function addAnalysisSection(title, textareaId) {
+            if (y > 220) { doc.addPage(); y = 20; }
+            
+            const textContent = document.getElementById(textareaId).value;
+            doc.setFontSize(16);
+            doc.setFont("helvetica", "bold");
+            doc.text(title, MARGIN_X, y);
+            y += 10;
+            
+            const splitText = doc.splitTextToSize(textContent || 'Tidak ada analisis yang dicatat.', MAX_PDF_WIDTH);
+            doc.setFontSize(11);
+            doc.setFont("helvetica", "normal");
+            doc.text(splitText, MARGIN_X, y);
+            y += splitText.length * 5; 
+            y += 10;
+        }
+
+        // --- 3. Tambahkan semua bagian analisis ---
+        addAnalysisSection("2A. Interaksi Antar Komponen", "interactionTextarea");
+        addAnalysisSection("2B. Analisis Hubungan", "relationshipTextarea");
+        addAnalysisSection("2C. Kesimpulan Dampak Perubahan", "impactTextarea");
+       
+        // --- 4. Menyimpan Dokumen ---
+        doc.save(`LKPD_Laporan_Ekosistem_${groupName.replace(/\s/g, '_')}.pdf`);
+        updateProgress('Laporan PDF berhasil dibuat!');
+    }
+    
+    // Event listener untuk tombol Enter
+    document.getElementById('itemInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault(); 
+            alert('Pilih salah satu tombol "Biotik" atau "Abiotik" untuk menyimpan!');
+        }
+    });
+</script>
+</body>
+</html>
